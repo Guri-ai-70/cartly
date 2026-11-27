@@ -143,6 +143,18 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
 .mine-row small{color:var(--mute);font-size:12px}
 .hint{margin:0;font-size:13px;line-height:1.5;color:var(--mute)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.thumb{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);padding:0;overflow:hidden;background:var(--chip)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.edit-photo{display:block;width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--chip);margin-bottom:10px}
+.photo-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.photo-btns button{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px}
+.photo-btns .wa{background:var(--accent);border-color:var(--accent);color:#fff}
+.viewer{position:fixed;inset:0;z-index:23;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;pointer-events:none}
+.viewer img{pointer-events:auto;max-width:100%;max-height:72vh;border-radius:16px;object-fit:contain;background:#000}
+.viewer .cap{color:#fff;font-size:17px;font-weight:600;text-align:center}
+.viewer button{pointer-events:auto;height:46px;min-width:140px;border-radius:14px;border:0;background:#fff;color:#1C1F1A;font-size:15px;font-weight:600}
+.toast{position:fixed;inset-inline:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;background:#1C1F1A;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.4;text-align:center}
+:root[data-theme="dark"] .toast{background:#EDEDE7;color:#121412}
 .ver{font-size:12px;color:var(--mute);text-align:center}
 </style>
 </head>
@@ -201,6 +213,9 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
 
 <div id="overlay"></div>
 <input type="file" id="restoreFile" accept=".txt,.json,text/plain,application/json" hidden>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="galIn" accept="image/*" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script src="items.js"></script>
 <script>
@@ -231,17 +246,18 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       empty: 'הרשימה ריקה.\nהקלד שם של מוצר בשורה למעלה כדי להתחיל.',
       emptyFilter: 'אין פריטים במחלקה הזו.',
       settings: 'הגדרות', done: 'סיום', lang: 'שפה', mode: 'תצוגה', day: 'יום', night: 'לילה', color: 'צבע',
-      clearAll: 'מחק את כל הרשימה', mineT: 'המוצרים שלי', mineTag: 'שלי', mineEmpty: 'עדיין לא הוספתם מוצרים משלכם. כל מוצר שתוסיפו ושלא מופיע בהשלמה האוטומטית יישמר כאן ויוצע לכם בפעם הבאה.', mineDel: 'הסר מהמוצרים שלי', backupT: 'גיבוי ושחזור', backup: 'גיבוי', restore: 'שחזור', backupHint: 'הגיבוי שומר הכל: הרשימה, המוצרים שלי, ההערה וההגדרות. שלחו את הקובץ לעצמכם (וואטסאפ, מייל או Drive), ובטלפון חדש לחצו "שחזור" ובחרו אותו.', restoreAsk: 'לשחזר מהגיבוי? כל מה שיש כרגע ב-Cartly יוחלף.', restoreBad: 'הקובץ הזה אינו גיבוי של Cartly.', restoreOk: 'השחזור הצליח.', reset: 'איפוס', resetT: 'למחוק את כל הרשימה?', resetB: 'כל הפריטים ברשימה וההערה יימחקו. המוצרים שלי, סדר המחלקות וההגדרות נשארים.', yesDel: 'כן, מחק', no: 'לא', savedDl: 'קובץ הגיבוי {f} נשמר בתיקיית ההורדות (Downloads).', orderT: 'סדר המחלקות (לפי המסלול בסופר)', resetOrder: 'חזרה לסדר הרגיל', up: 'למעלה', down: 'למטה', confirmAll: 'למחוק את כל הרשימה?', confirmBought: 'להסיר את כל הפריטים שנקנו?',
+      clearAll: 'מחק את כל הרשימה', mineT: 'המוצרים שלי', mineTag: 'שלי', mineEmpty: 'עדיין לא הוספתם מוצרים משלכם. כל מוצר שתוסיפו ושלא מופיע בהשלמה האוטומטית יישמר כאן ויוצע לכם בפעם הבאה.', mineDel: 'הסר מהמוצרים שלי', backupT: 'גיבוי ושחזור', backup: 'גיבוי', restore: 'שחזור', backupHint: 'הגיבוי שומר הכל: הרשימה, המוצרים שלי, ההערה וההגדרות. שלחו את הקובץ לעצמכם (וואטסאפ, מייל או Drive), ובטלפון חדש לחצו "שחזור" ובחרו אותו.', restoreAsk: 'לשחזר מהגיבוי? כל מה שיש כרגע ב-Cartly יוחלף.', restoreBad: 'הקובץ הזה אינו גיבוי של Cartly.', restoreOk: 'השחזור הצליח.', photoT: 'תמונה', takePhoto: 'צלם', fromGallery: 'מהגלריה', removePhoto: 'הסר תמונה', askWa: 'שאל בוואטסאפ', askText: 'זה בסדר?', copied: 'הרשימה הועתקה. אם הטקסט לא הופיע בוואטסאפ, הדביקו אותו בצ׳אט.', copiedAsk: 'הטקסט הועתק. אם הוא לא הופיע בוואטסאפ, הדביקו אותו בצ׳אט.', noFileShare: 'בדפדפן הזה אי אפשר לשלוח תמונות, נשלח טקסט בלבד.', photoErr: 'לא הצלחנו לשמור את התמונה.', close: 'סגור', reset: 'איפוס', resetT: 'למחוק את כל הרשימה?', resetB: 'כל הפריטים ברשימה וההערה יימחקו. המוצרים שלי, סדר המחלקות וההגדרות נשארים.', yesDel: 'כן, מחק', no: 'לא', savedDl: 'קובץ הגיבוי {f} נשמר בתיקיית ההורדות (Downloads).', orderT: 'סדר המחלקות (לפי המסלול בסופר)', resetOrder: 'חזרה לסדר הרגיל', up: 'למעלה', down: 'למטה', confirmAll: 'למחוק את כל הרשימה?', confirmBought: 'להסיר את כל הפריטים שנקנו?',
       pickDept: 'לאיזו מחלקה להוסיף?', cancel: 'ביטול',
       edit: 'עריכת פריט', names: 'שם הפריט', qty: 'כמות', unitT: 'יחידה', deptT: 'מחלקה', remove: 'הסר מהרשימה',
       waTitle: 'רשימת קניות – Cartly', waNote: 'הערה:', nothing: 'אין פריטים לשליחה.',
-      version: 'גרסה 1.2',
+      version: 'גרסה 1.3',
       help: 'איך משתמשים',
       helpItems: [
         ['הוספת פריט', 'הקלידו כמה אותיות (למשל עג) ובחרו מהרשימה. הפריט נכנס לבד למחלקה וליחידה הנכונות. מוצר שלא מופיע ברשימה – לחצו "הוסף כפריט חדש" ובחרו מחלקה.'],
         ['כמות', 'לחצו + או −. במשקל כל לחיצה מוסיפה או מורידה 100 גרם (גם כשהיחידה היא ק״ג). ביחידות ובמארזים – אחד בכל לחיצה. מינוס מתחת למינימום משאיר את הפריט ללא כמות.'],
         ['עריכת פריט', 'לחיצה על שם הפריט פותחת עריכה: שם בעברית ובאנגלית, כמות, יחידה, מחלקה, "ללא כמות" או הסרה מהרשימה. מוצר שהוספתם בעצמכם מתורגם אוטומטית כשיש אינטרנט, ואפשר לתקן את התרגום כאן.'],
         ['בזמן הקנייה', 'לחיצה על העיגול מסמנת שהפריט נקנה – הוא נמחק בקו ויורד לתחתית. "נקה נקנו" מסיר את כל מה שנקנה.'],
+        ['תמונות', 'לחיצה על שם פריט ואז "צלם" או "מהגלריה" מוסיפה לפריט תמונה אחת. התמונה נמחקת יחד עם הפריט, ב"נקה נקנו" ובאיפוס, ולא נכנסת לגיבוי. "שאל בוואטסאפ" שולח את התמונה עם שם הפריט, ו"שלח בוואטסאפ" שולח את הרשימה עם כל התמונות.'],
         ['רשימה חדשה', 'כפתור "איפוס" ליד החיפוש מוחק את הרשימה ואת ההערה כדי להתחיל רשימה חדשה. המוצרים שלי, סדר המחלקות וההגדרות נשארים.'],
         ['הערה לקונה', 'כתבו בשדה ההערה מה שחשוב (למשל "לבדוק תאריכי תפוגה"). ההערה נשלחת בראש הודעת הוואטסאפ.'],
         ['שליחה בוואטסאפ', 'הכפתור "שלח בוואטסאפ" שולח את ההערה ואת הפריטים שעוד לא נקנו, מסודרים לפי מחלקות.'],
@@ -264,17 +280,18 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       empty: 'Your list is empty.\nType a product name above to start.',
       emptyFilter: 'No items in this department.',
       settings: 'Settings', done: 'Done', lang: 'Language', mode: 'Display', day: 'Day', night: 'Night', color: 'Color',
-      clearAll: 'Delete the whole list', mineT: 'My items', mineTag: 'Mine', mineEmpty: 'You have not added items of your own yet. Every item you add that is not in the autofill list is saved here and suggested next time.', mineDel: 'Remove from my items', backupT: 'Backup & restore', backup: 'Backup', restore: 'Restore', backupHint: 'The backup saves everything: your list, my items, the note and settings. Send the file to yourself (WhatsApp, email or Drive), and on a new phone tap "Restore" and pick it.', restoreAsk: 'Restore from backup? Everything currently in Cartly will be replaced.', restoreBad: 'This file is not a Cartly backup.', restoreOk: 'Restore completed.', reset: 'Reset', resetT: 'Delete the whole list?', resetB: 'All items in the list and the note will be deleted. My items, department order and settings stay.', yesDel: 'Yes, delete', no: 'No', savedDl: 'The backup file {f} was saved to your Downloads folder.', orderT: 'Department order (your store route)', resetOrder: 'Reset to default order', up: 'Move up', down: 'Move down', confirmAll: 'Delete the whole list?', confirmBought: 'Remove all bought items?',
+      clearAll: 'Delete the whole list', mineT: 'My items', mineTag: 'Mine', mineEmpty: 'You have not added items of your own yet. Every item you add that is not in the autofill list is saved here and suggested next time.', mineDel: 'Remove from my items', backupT: 'Backup & restore', backup: 'Backup', restore: 'Restore', backupHint: 'The backup saves everything: your list, my items, the note and settings. Send the file to yourself (WhatsApp, email or Drive), and on a new phone tap "Restore" and pick it.', restoreAsk: 'Restore from backup? Everything currently in Cartly will be replaced.', restoreBad: 'This file is not a Cartly backup.', restoreOk: 'Restore completed.', photoT: 'Photo', takePhoto: 'Take photo', fromGallery: 'From gallery', removePhoto: 'Remove photo', askWa: 'Ask on WhatsApp', askText: 'Is this OK?', copied: 'The list was copied. If the text is missing in WhatsApp, paste it into the chat.', copiedAsk: 'The text was copied. If it is missing in WhatsApp, paste it into the chat.', noFileShare: 'This browser cannot send photos, so only the text is sent.', photoErr: 'Could not save the photo.', close: 'Close', reset: 'Reset', resetT: 'Delete the whole list?', resetB: 'All items in the list and the note will be deleted. My items, department order and settings stay.', yesDel: 'Yes, delete', no: 'No', savedDl: 'The backup file {f} was saved to your Downloads folder.', orderT: 'Department order (your store route)', resetOrder: 'Reset to default order', up: 'Move up', down: 'Move down', confirmAll: 'Delete the whole list?', confirmBought: 'Remove all bought items?',
       pickDept: 'Which department?', cancel: 'Cancel',
       edit: 'Edit item', names: 'Item name', qty: 'Quantity', unitT: 'Unit', deptT: 'Department', remove: 'Remove from list',
       waTitle: 'Shopping list – Cartly', waNote: 'Note:', nothing: 'No items to send.',
-      version: 'Version 1.2',
+      version: 'Version 1.3',
       help: 'How to use',
       helpItems: [
         ['Add an item', 'Type a few letters (e.g. tom) and pick from the list. The item goes into the right department with the right unit. Not in the list? Tap "Add as a new item" and choose a department.'],
         ['Quantity', 'Tap + or −. Kg changes by 0.1, grams by 100, pieces and packs by 1. Going below the minimum leaves the item with no quantity.'],
         ['Edit an item', 'Tap the item name to change its Hebrew/English name, quantity, unit or department, set "No quantity", or remove it. Items you add yourself are translated automatically when online – you can correct the translation here.'],
         ['While shopping', 'Tap the circle to mark an item as bought – it is crossed out and moves to the bottom. "Clear bought" removes all bought items.'],
+        ['Photos', 'Tap an item name, then "Take photo" or "From gallery" to add one photo to the item. The photo is deleted with the item, by "Clear bought" and by Reset, and is not included in the backup. "Ask on WhatsApp" sends the photo with the item name; "Send on WhatsApp" sends the list with all photos.'],
         ['New list', 'The "Reset" button next to search deletes the list and the note so you can start a new list. My items, department order and settings stay.'],
         ['Note for the buyer', 'Write anything important in the note field (e.g. "buy before 6 pm"). It is sent at the top of the WhatsApp message.'],
         ['Send on WhatsApp', 'Sends the note and all items not yet bought, grouped by department.'],
@@ -317,7 +334,7 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
     DEPTS.forEach(function (x, i) { if (d.order.indexOf(x) < 0) d.order.splice(Math.min(i, d.order.length), 0, x); });
     return d;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (typeof prunePhotos === 'function') prunePhotos(); }
   // keep "my items" in step with an item the user added by hand
   function remember(it) {
     if (!it || !it.own) return;
@@ -344,6 +361,8 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
   var UP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>';
   var DOWN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
   var XICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+  var CAM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+  var GAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
   var PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
   // ---------- theme / language ----------
@@ -396,6 +415,7 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       list.forEach(function (it) {
         html += '<div class="row' + (it.b ? ' bought' : '') + '" data-id="' + it.id + '">' +
           '<button class="check" data-act="toggle" aria-pressed="' + it.b + '" aria-label="' + esc(nameOf(it)) + '"><i>' + (it.b ? CHECK : '') + '</i></button>' +
+          (PH[it.id] ? '<button class="thumb" data-act="photo" aria-label="' + esc(t().photoT) + '"><img src="' + PH[it.id] + '" alt=""></button>' : '') +
           '<button class="name" data-act="edit">' + esc(nameOf(it)) + '</button>' +
           '<div class="stepper">' +
             '<button class="step" data-act="dec" aria-label="−">' + MINUS + '</button>' +
@@ -581,6 +601,13 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       '<div class="field"><h3>' + L.names + '</h3><div class="names">' +
         '<label><span>עברית</span><input id="nameHe" dir="rtl" value="' + esc(it.he) + '"></label>' +
         '<label><span>English</span><input id="nameEn" dir="ltr" value="' + esc(it.en) + '"></label></div></div>' +
+      '<div class="field"><h3>' + L.photoT + '</h3>' +
+        (PH[it.id] ? '<img class="edit-photo" src="' + PH[it.id] + '" alt="">' : '') +
+        '<div class="photo-btns">' +
+          '<button data-photo="cam">' + CAM + ' ' + L.takePhoto + '</button>' +
+          '<button data-photo="gal">' + GAL + ' ' + L.fromGallery + '</button>' +
+          (PH[it.id] ? '<button class="wa" data-photo="ask">' + L.askWa + '</button><button data-photo="del">' + L.removePhoto + '</button>' : '') +
+        '</div></div>' +
       '<div class="field"><h3>' + L.qty + '</h3><div class="big-stepper">' +
         '<button class="step" data-edit="dec" aria-label="−">' + MINUS + '</button>' +
         '<span class="qty' + (it.q == null ? ' none' : '') + '" id="editQty">' + esc(fmtQty(it)) + '</span>' +
@@ -626,7 +653,9 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       if (!confirm(t().restoreAsk)) return;
       try { localStorage.setItem(KEY, JSON.stringify(j.data)); } catch (e) {}
       alert(T[j.data.lang === 'en' ? 'en' : 'he'].restoreOk);
-      location.reload();
+      // photos are not part of the backup: clear any left on this phone so they can't attach to restored items
+      store('readwrite', function (st) { st.clear(); }).then(go, go);
+      function go() { location.reload(); }
     };
     r.readAsText(file);
   }
@@ -642,6 +671,128 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       '<h2 id="dlgT">' + L.resetT + '</h2><p>' + L.resetB + '</p>' +
       '<div class="btns"><button class="yes-del" data-doreset="1">' + L.yesDel + '</button><button class="no-btn" data-close="1">' + L.no + '</button></div></div></div>';
     var no = $('overlay').querySelector('.no-btn'); if (no) no.focus();
+  }
+
+  // ---------- photos (one per list item, kept on this phone only, not in backup) ----------
+  var PH = {};                       // item id -> object URL
+  var dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise(function (res, rej) {
+      var r = indexedDB.open('cartly-photos', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('p'); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+    return dbp;
+  }
+  function store(mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var tx = d.transaction('p', mode), st = tx.objectStore('p'), out = fn(st);
+        tx.oncomplete = function () { res(out && out.result); }; tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function setPhotoUrl(id, blob) {
+    if (PH[id]) URL.revokeObjectURL(PH[id]);
+    if (blob) PH[id] = URL.createObjectURL(blob); else delete PH[id];
+  }
+  function loadPhotos() {
+    return store('readonly', function (st) { return st.getAllKeys(); }).then(function (keys) {
+      return Promise.all((keys || []).map(function (k) {
+        return store('readonly', function (st) { return st.get(k); }).then(function (b) { if (b) setPhotoUrl(k, b); });
+      }));
+    }).then(function () { prunePhotos(); render(); }).catch(function () {});
+  }
+  // delete photos whose item is no longer in the list (removed, cleared, reset, restore)
+  function prunePhotos() {
+    var ids = S.items.map(function (x) { return x.id; });
+    Object.keys(PH).forEach(function (k) {
+      if (ids.indexOf(+k) < 0) { setPhotoUrl(+k, null); store('readwrite', function (st) { st.delete(+k); }).catch(function () {}); }
+    });
+  }
+  function loadImg(src) {
+    return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = src; });
+  }
+  function canvasBlob(c, q) { return new Promise(function (res) { c.toBlob(res, 'image/jpeg', q); }); }
+  // shrink a camera photo to max 1024px, ~100 KB
+  function shrink(file) {
+    var u = URL.createObjectURL(file);
+    return loadImg(u).then(function (im) {
+      URL.revokeObjectURL(u);
+      var k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      return canvasBlob(c, 0.75);
+    });
+  }
+  var photoFor = null;
+  function savePhoto(file) {
+    var id = photoFor; photoFor = null;
+    if (!file || id == null || !find(id)) return;
+    shrink(file).then(function (blob) {
+      return store('readwrite', function (st) { st.put(blob, id); }).then(function () { setPhotoUrl(id, blob); });
+    }).then(function () { render(); if ($('overlay').dataset.editid == id && $('overlay').innerHTML) openEdit(id); })
+      .catch(function () { alert(t().photoErr); });
+  }
+  function removePhoto(id) {
+    setPhotoUrl(id, null);
+    return store('readwrite', function (st) { st.delete(id); }).catch(function () {});
+  }
+  // photo with the item name printed on a band at the bottom (for WhatsApp)
+  function stamped(it) {
+    var label = nameOf(it) + (it.q == null ? '' : ' – ' + fmtQty(it));
+    return loadImg(PH[it.id]).then(function (im) {
+      var w = im.naturalWidth, h = im.naturalHeight, band = Math.max(56, Math.round(h * 0.11));
+      var c = document.createElement('canvas'); c.width = w; c.height = h + band;
+      var x = c.getContext('2d');
+      x.drawImage(im, 0, 0, w, h);
+      x.fillStyle = '#1C1F1A'; x.fillRect(0, h, w, band);
+      var fs = Math.round(band * 0.42);
+      x.font = '600 ' + fs + 'px Rubik, Arial, sans-serif';
+      while (x.measureText(label).width > w * 0.92 && fs > 12) { fs -= 2; x.font = '600 ' + fs + 'px Rubik, Arial, sans-serif'; }
+      x.fillStyle = '#FFFFFF'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.direction = /[֐-׿]/.test(label) ? 'rtl' : 'ltr';
+      x.fillText(label, w / 2, h + band / 2);
+      return canvasBlob(c, 0.85);
+    }).then(function (b) {
+      var safe = (it.en || 'item').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'item';
+      return new File([b], 'cartly-' + it.id + '-' + safe + '.jpg', { type: 'image/jpeg' });
+    });
+  }
+  var toastT = null;
+  function toast(msg) {
+    var el = $('toast'); el.textContent = msg; el.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 6000);
+  }
+  function copyText(text) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; }); } catch (e) {}
+    return Promise.resolve(false);
+  }
+  // share photos + text through the phone's share window (WhatsApp etc.)
+  function sharePhotos(items, text, copiedMsg) {
+    copyText(text);
+    return Promise.all(items.map(stamped)).then(function (files) {
+      if (navigator.canShare && navigator.canShare({ files: files })) {
+        return navigator.share({ files: files, text: text }).then(function () { toast(copiedMsg); }, function (err) {
+          if (err && err.name === 'AbortError') return;
+          window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+        });
+      }
+      toast(t().noFileShare);
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }).catch(function () { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); });
+  }
+  function askAbout(id) {
+    var it = find(id); if (!it || !PH[id]) return;
+    var text = t().askText + ' ' + nameOf(it) + (it.q == null ? '' : ' – ' + fmtQty(it));
+    sharePhotos([it], text, t().copiedAsk);
+  }
+  function openViewer(id) {
+    var it = find(id); if (!it || !PH[id]) return;
+    $('overlay').innerHTML = '<div class="scrim" data-close="1" style="background:rgba(0,0,0,.85)"></div><div class="viewer" role="dialog" aria-modal="true">' +
+      '<img src="' + PH[id] + '" alt="' + esc(nameOf(it)) + '"><div class="cap">' + esc(nameOf(it)) + '</div>' +
+      '<button data-close="1">' + t().close + '</button></div>';
   }
 
   // ---------- WhatsApp ----------
@@ -711,6 +862,7 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
       var s = stepFor(it.u);
       it.q = it.q - s < s - 1e-9 ? null : rq(it.q - s);
     } else if (act === 'edit') { openEdit(id); return; }
+    else if (act === 'photo') { openViewer(id); return; }
     save(); render();
   });
 
@@ -723,20 +875,31 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
   $('share').addEventListener('click', function () {
     var text = shareText();
     if (!text) { alert(t().nothing); return; }
-    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    var withPhotos = [];
+    S.order.forEach(function (d) { S.items.forEach(function (x) { if (x.d === d && !x.b && PH[x.id]) withPhotos.push(x); }); });
+    if (!withPhotos.length) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); return; }
+    sharePhotos(withPhotos, text, t().copied);
   });
 
   $('openSettings').addEventListener('click', openSettings);
   $('restoreFile').addEventListener('change', function () { if (this.files[0]) doRestore(this.files[0]); this.value = ''; });
   $('openHelp').addEventListener('click', openHelp);
   $('resetBtn').addEventListener('click', askReset);
+  ['camIn', 'galIn'].forEach(function (k) { $(k).addEventListener('change', function () { savePhoto(this.files[0]); this.value = ''; }); });
 
   $('overlay').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-doreset],[data-delmine],[data-backup],[data-restore],[data-move],[data-resetorder],[data-close],[data-lang],[data-dark],[data-accent],[data-clearall],[data-newdept],[data-edit],[data-unit],[data-dept],[data-remove]');
+    var b = e.target.closest('[data-photo],[data-doreset],[data-delmine],[data-backup],[data-restore],[data-move],[data-resetorder],[data-close],[data-lang],[data-dark],[data-accent],[data-clearall],[data-newdept],[data-edit],[data-unit],[data-dept],[data-remove]');
     if (!b) return;
     var ov = $('overlay');
     if (b.dataset.close) { closeSheet(); return; }
     if (b.dataset.doreset) { resetList(); closeSheet(); return; }
+    if (b.dataset.photo) {
+      var pid = +ov.dataset.editid; if (!find(pid)) return;
+      if (b.dataset.photo === 'cam' || b.dataset.photo === 'gal') { photoFor = pid; $(b.dataset.photo === 'cam' ? 'camIn' : 'galIn').click(); }
+      else if (b.dataset.photo === 'ask') askAbout(pid);
+      else if (b.dataset.photo === 'del') removePhoto(pid).then(function () { render(); openEdit(pid); });
+      return;
+    }
     if (b.dataset.delmine) {
       var st0 = ov.querySelector('.sheet').scrollTop;
       S.mine = S.mine.filter(function (m) { return m.k !== b.dataset.delmine; });
@@ -790,6 +953,7 @@ footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--
   // ---------- start ----------
   noteEl.value = S.note;
   applyTheme(); applyLang(); render(); fitNote();
+  if (window.indexedDB) loadPhotos();
   S.items.forEach(function (x) { if (x.he === x.en) autoTranslate(x); });
   window.addEventListener('online', function () { S.items.forEach(function (x) { if (x.he === x.en) autoTranslate(x); }); });
 
